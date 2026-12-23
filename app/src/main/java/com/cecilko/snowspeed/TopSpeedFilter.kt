@@ -13,11 +13,7 @@ class TopSpeedFilter {
 
     /** Speeds are in m/s, accuracies in metres and m/s. Returns null if the reading is unusable. */
     fun add(timeMs: Long, speed: Double, accuracy: Double?, speedAccuracy: Double?): Result? {
-        val usable = speed in 0.0..MAX_SPEED &&
-            accuracy != null &&
-            accuracy <= (if (speedAccuracy == null) MAX_ACCURACY else MAX_ACCURACY_WITH_SPEED_ACCURACY) &&
-            (speedAccuracy == null || speedAccuracy <= MAX_SPEED_ACCURACY)
-        if (!usable) return null
+        if (rejection(speed, accuracy, speedAccuracy) != null) return null
 
         val gap = lastTimeMs?.let { timeMs - it }
         val confirmed = if (gap != null && gap in 1..MAX_GAP_MS) {
@@ -28,6 +24,15 @@ class TopSpeedFilter {
         lastSpeed = speed
         lastTimeMs = timeMs
         return Result(if (speed < MIN_SPEED) 0.0 else speed, confirmed)
+    }
+
+    /** Why a reading can't be used, or null if it can. */
+    fun rejection(speed: Double, accuracy: Double?, speedAccuracy: Double?): String? = when {
+        speed !in 0.0..MAX_SPEED -> "impossible speed"
+        accuracy == null -> "no accuracy"
+        accuracy > (if (speedAccuracy == null) MAX_ACCURACY else MAX_ACCURACY_WITH_SPEED_ACCURACY) -> "weak position"
+        speedAccuracy != null && speedAccuracy > MAX_SPEED_ACCURACY -> "weak speed"
+        else -> null
     }
 
     companion object {

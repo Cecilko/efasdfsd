@@ -161,14 +161,29 @@
         android:textSize="28sp"
         android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/reset"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:layout_marginTop="8dp"
-        android:background="?android:attr/selectableItemBackground"
-        android:gravity="center"
-        android:text="@string/reset"
-        android:textColor="@color/slate"
-        android:textSize="16sp" />
+        android:layout_marginTop="8dp">
+        <TextView
+            android:id="@+id/share"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground"
+            android:gravity="center"
+            android:text="@string/share_diagnostics"
+            android:textColor="@color/slate"
+            android:textSize="16sp" />
+        <TextView
+            android:id="@+id/reset"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackground"
+            android:gravity="center"
+            android:text="@string/reset"
+            android:textColor="@color/slate"
+            android:textSize="16sp" />
+    </LinearLayout>
 </LinearLayout>

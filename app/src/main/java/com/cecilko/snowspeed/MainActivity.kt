@@ -17,6 +17,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
     private lateinit var store: SpeedStore
@@ -43,6 +44,7 @@ class MainActivity : Activity() {
             SpeedWidget.refresh(this)
         }
         findViewById<View>(R.id.battery).setOnClickListener { fixBattery() }
+        findViewById<View>(R.id.share).setOnClickListener { shareDiagnostics() }
         findViewById<View>(R.id.reset).setOnClickListener { confirmReset() }
 
         if (savedInstanceState == null) handleStart(intent)
@@ -115,6 +117,16 @@ class MainActivity : Activity() {
         } catch (e: ActivityNotFoundException) {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
+    }
+
+    private fun shareDiagnostics() {
+        val text = Diagnostics(this).text()
+        if (text == null) {
+            Toast.makeText(this, R.string.no_diagnostics, Toast.LENGTH_LONG).show()
+            return
+        }
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(send, getString(R.string.share_diagnostics)))
     }
 
     private fun confirmReset() {

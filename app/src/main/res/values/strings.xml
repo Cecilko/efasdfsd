@@ -33,4 +33,6 @@
     <string name="log_interrupted">Your phone stopped this recording.</string>
     <string name="battery_optimized">Your phone may stop recording in your pocket. Tap to fix.</string>
     <string name="battery_saver">Battery Saver is on and may stop GPS. Tap to turn it off.</string>
+    <string name="share_diagnostics">Share diagnostics</string>
+    <string name="no_diagnostics">No diagnostics yet. Record a ride first.</string>
 </resources>
