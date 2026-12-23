@@ -15,8 +15,10 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 
@@ -25,13 +27,26 @@ class SpeedService : Service(), LocationListener {
     private lateinit var store: SpeedStore
     private lateinit var locationManager: LocationManager
     private val filter = TopSpeedFilter()
+    private lateinit var log: RecordingLog
+    private lateinit var wakeLock: PowerManager.WakeLock
     private var lastRefresh = 0L
+    private val handler = Handler(Looper.getMainLooper())
+    private val saveLog = object : Runnable {
+        override fun run() {
+            log.save(System.currentTimeMillis())
+            handler.postDelayed(this, SAVE_LOG_MS)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         store = SpeedStore(this)
+        log = RecordingLog(this)
+        wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SnowSpeed:recording")
+        wakeLock.setReferenceCounted(false)
         locationManager = getSystemService(LocationManager::class.java)
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW)
@@ -57,6 +72,11 @@ class SpeedService : Service(), LocationListener {
             return giveUp(e)
         }
         isRunning = true
+        // Without this the phone may sleep in a pocket and stop delivering GPS readings.
+        wakeLock.acquire(MAX_RECORDING_MS)
+        // Android restarts a killed service with a null intent.
+        log.begin(System.currentTimeMillis(), resumed = intent == null)
+        handler.postDelayed(saveLog, SAVE_LOG_MS)
         gpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
         SpeedWidget.refresh(this)
         return START_STICKY
@@ -69,20 +89,25 @@ class SpeedService : Service(), LocationListener {
     }
 
     override fun onLocationChanged(location: Location) {
-        if (!location.hasSpeed()) return
-        val speedAccuracy =
-            if (location.hasSpeedAccuracy()) location.speedAccuracyMetersPerSecond.toDouble() else null
-        val result = filter.add(
-            timeMs = location.elapsedRealtimeNanos / 1_000_000,
-            speed = location.speed.toDouble(),
-            accuracy = if (location.hasAccuracy()) location.accuracy.toDouble() else null,
-            speedAccuracy = speedAccuracy,
-        ) ?: return
+        val result = if (location.hasSpeed()) check(location) else null
+        log.reading(System.currentTimeMillis(), accepted = result != null)
+        if (result == null) return
 
         current = result.current.toFloat()
         lastFixAt = SystemClock.elapsedRealtime()
         val newTop = result.confirmed?.let { store.record(it.toFloat()) } ?: false
         if (newTop || lastFixAt - lastRefresh >= REFRESH_MS) refresh()
+    }
+
+    private fun check(location: Location): TopSpeedFilter.Result? {
+        val speedAccuracy =
+            if (location.hasSpeedAccuracy()) location.speedAccuracyMetersPerSecond.toDouble() else null
+        return filter.add(
+            timeMs = location.elapsedRealtimeNanos / 1_000_000,
+            speed = location.speed.toDouble(),
+            accuracy = if (location.hasAccuracy()) location.accuracy.toDouble() else null,
+            speedAccuracy = speedAccuracy,
+        )
     }
 
     override fun onProviderEnabled(provider: String) {
@@ -101,6 +126,9 @@ class SpeedService : Service(), LocationListener {
 
     override fun onDestroy() {
         locationManager.removeUpdates(this)
+        handler.removeCallbacks(saveLog)
+        if (isRunning) log.end(System.currentTimeMillis())
+        if (wakeLock.isHeld) wakeLock.release()
         isRunning = false
         lastFixAt = 0L
         SpeedWidget.refresh(this)
@@ -139,6 +167,8 @@ class SpeedService : Service(), LocationListener {
     companion object {
         private const val CHANNEL = "recording"
         private const val NOTIFICATION_ID = 1
+        private const val SAVE_LOG_MS = 10_000L
+        private const val MAX_RECORDING_MS = 12 * 60 * 60 * 1000L
         private const val REFRESH_MS = 2_000L
         private const val FIX_TIMEOUT_MS = 5_000L
 

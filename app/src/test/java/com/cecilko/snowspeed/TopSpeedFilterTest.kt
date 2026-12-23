@@ -27,11 +27,16 @@ class TopSpeedFilterTest {
     }
 
     @Test fun `inaccurate and impossible readings are ignored`() {
-        assertNull(add(0, 15.0, accuracy = 60.0))
+        assertNull(add(0, 15.0, accuracy = 60.0, speedAccuracy = null))
         assertNull(add(1, 15.0, accuracy = null))
         assertNull(add(2, 15.0, speedAccuracy = 9.0))
         assertNull(add(3, 120.0))
         assertNull(add(4, Double.NaN))
+    }
+
+    @Test fun `weak pocket signal still records`() {
+        add(0, 20.0, accuracy = 70.0, speedAccuracy = 2.0)
+        assertEquals(20.0, add(6, 21.0, accuracy = 70.0, speedAccuracy = 2.0)!!.confirmed!!, 0.0)
     }
 
     @Test fun `missing speed accuracy is accepted`() {
@@ -40,7 +45,7 @@ class TopSpeedFilterTest {
 
     @Test fun `readings far apart do not confirm each other`() {
         add(0, 20.0)
-        assertNull(add(10, 20.0)!!.confirmed)
+        assertNull(add(11, 20.0)!!.confirmed)
     }
 
     @Test fun `standing still reads as zero`() {

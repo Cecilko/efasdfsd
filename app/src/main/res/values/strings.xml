@@ -29,4 +29,8 @@
     <string name="widget_description">Your top speed, with a start and stop button</string>
     <string name="kmh">km/h</string>
     <string name="no_speed">–</string>
+    <string name="log_summary">Last recording %1$s to %2$s\nUsed %3$d of %4$d GPS readings, longest gap %5$d s</string>
+    <string name="log_interrupted">Your phone stopped this recording.</string>
+    <string name="battery_optimized">Your phone may stop recording in your pocket. Tap to fix.</string>
+    <string name="battery_saver">Battery Saver is on and may stop GPS. Tap to turn it off.</string>
 </resources>

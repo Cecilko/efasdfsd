@@ -1,14 +1,17 @@
 package com.cecilko.snowspeed
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
 import android.view.WindowInsets
@@ -39,6 +42,7 @@ class MainActivity : Activity() {
             render()
             SpeedWidget.refresh(this)
         }
+        findViewById<View>(R.id.battery).setOnClickListener { fixBattery() }
         findViewById<View>(R.id.reset).setOnClickListener { confirmReset() }
 
         if (savedInstanceState == null) handleStart(intent)
@@ -96,6 +100,23 @@ class MainActivity : Activity() {
         }
     }
 
+    private val power get() = getSystemService(PowerManager::class.java)
+
+    // Recording a ride with the screen off is the app's whole purpose, so asking directly is justified.
+    @SuppressLint("BatteryLife")
+    private fun fixBattery() {
+        val intent = if (power.isPowerSaveMode) {
+            Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+        } else {
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", packageName, null))
+        }
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
     private fun confirmReset() {
         AlertDialog.Builder(this)
             .setTitle(R.string.reset_title)
@@ -122,6 +143,17 @@ class MainActivity : Activity() {
                 else -> R.string.status_recording
             }
         )
+        text(R.id.last_recording).apply {
+            val summary = if (running) null else RecordingLog(this@MainActivity).summary()
+            text = summary
+            visibility = if (summary == null) View.GONE else View.VISIBLE
+        }
+        text(R.id.battery).apply {
+            val saver = power.isPowerSaveMode
+            setText(if (saver) R.string.battery_saver else R.string.battery_optimized)
+            val fine = !saver && power.isIgnoringBatteryOptimizations(packageName)
+            visibility = if (fine) View.GONE else View.VISIBLE
+        }
         text(R.id.best).text = store.precise(store.best)
         text(R.id.best_date).text = store.bestDateText() ?: getString(R.string.no_run_yet)
         text(R.id.today).text = store.precise(store.today)
