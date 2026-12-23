@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Snow Speed</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="cancel">Cancel</string>
+    <string name="best_label">Top speed</string>
+    <string name="today_label">Today</string>
+    <string name="no_run_yet">No runs yet</string>
+    <string name="today_note">Top speed today</string>
+    <string name="use_mph">Use mph</string>
+    <string name="use_kmh">Use km/h</string>
+    <string name="status_idle">Press Start before you ride</string>
+    <string name="status_searching">Looking for GPS. Stand in the open.</string>
+    <string name="status_recording">Recording. You can lock your phone.</string>
+    <string name="status_gps_off">Location is off. Turn it on to record.</string>
+    <string name="reset">Reset top speed</string>
+    <string name="reset_title">Reset top speed?</string>
+    <string name="reset_message">This deletes your top speed and today\'s speed. You can\'t undo it.</string>
+    <string name="reset_confirm">Reset</string>
+    <string name="permission_title">Precise location needed</string>
+    <string name="permission_message">Snow Speed measures speed with GPS. In settings, allow location and turn on precise location.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="channel_name">Speed recording</string>
+    <string name="notification_title">Recording your speed</string>
+    <string name="notification_text">Today\'s top: %1$s %2$s</string>
+    <string name="widget_today">Today %1$s</string>
+    <string name="widget_now">Now %1$s</string>
+    <string name="widget_description">Your top speed, with a start and stop button</string>
+    <string name="kmh">km/h</string>
+    <string name="no_speed">–</string>
+</resources>
